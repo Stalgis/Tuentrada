@@ -46,3 +46,6 @@ app-example
 
 # AI tool configs (may contain API keys)
 .codex/config.toml
+
+# gstack local tooling (browse audits, cached state)
+.gstack/
