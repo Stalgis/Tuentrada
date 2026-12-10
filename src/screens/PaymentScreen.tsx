@@ -146,8 +146,22 @@ const PaymentScreen = () => {
     };
   }, [accessToken, period, requestIdsKey]);
 
+  // El backend netea devoluciones del período (por fecha de transacción), así
+  // que un método puede traer ventas negativas. Los porcentajes se calculan solo
+  // sobre ventas positivas y las devoluciones se muestran aparte.
   const sorted = useMemo(
-    () => [...rows].sort((a, b) => b.sold_tickets - a.sold_tickets),
+    () =>
+      rows
+        .filter((r) => r.sold_tickets > 0)
+        .sort((a, b) => b.sold_tickets - a.sold_tickets),
+    [rows],
+  );
+
+  const refunds = useMemo(
+    () =>
+      rows
+        .filter((r) => r.sold_tickets < 0)
+        .sort((a, b) => a.sold_tickets - b.sold_tickets),
     [rows],
   );
 
@@ -545,7 +559,51 @@ const PaymentScreen = () => {
             </SurfaceCard>
           )}
 
-          {!loading && !error && sorted.length === 0 && (
+          {/* Refunds: negative rows returned by the backend */}
+          {!loading && !error && refunds.length > 0 && (
+            <SurfaceCard>
+              <Text
+                style={{ color: palette.text, fontSize: 18, fontWeight: "800" }}
+              >
+                Devoluciones
+              </Text>
+              <Text
+                style={{ color: palette.subtext, fontSize: 13, marginTop: 2 }}
+              >
+                Anulaciones del período, no entran en los porcentajes
+              </Text>
+              <View style={{ marginTop: 14, gap: 10 }}>
+                {refunds.map((row) => (
+                  <View
+                    key={row.payment_name}
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      gap: 12,
+                    }}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        color: palette.text,
+                        fontSize: 14,
+                        fontWeight: "700",
+                        flex: 1,
+                      }}
+                    >
+                      {prettyName(row.payment_name)}
+                    </Text>
+                    <Text style={{ color: palette.subtext, fontSize: 13 }}>
+                      {formatInteger(row.sold_tickets)} ·{" "}
+                      {formatCurrencyARS(row.total_revenue)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </SurfaceCard>
+          )}
+
+          {!loading && !error && sorted.length === 0 && refunds.length === 0 && (
             <SurfaceCard>
               <Text
                 style={{
