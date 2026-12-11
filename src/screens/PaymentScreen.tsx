@@ -570,7 +570,7 @@ const PaymentScreen = () => {
               <Text
                 style={{ color: palette.subtext, fontSize: 13, marginTop: 2 }}
               >
-                Anulaciones del período, no entran en los porcentajes
+                Métodos con más devoluciones que ventas en el período
               </Text>
               <View style={{ marginTop: 14, gap: 10 }}>
                 {refunds.map((row) => (
