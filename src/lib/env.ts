@@ -20,6 +20,7 @@ const schema = z.object({
   EXPO_PUBLIC_BASE_URL: urlSchema,
   EXPO_PUBLIC_API_KEY: z.string().trim().min(1, "es requerido"),
   EXPO_PUBLIC_SENTRY_DSN: z.string().trim().optional(),
+  EXPO_PUBLIC_CLARITY_PROJECT_ID: z.string().trim().optional(),
 });
 
 const parsed = schema.safeParse({
@@ -27,6 +28,7 @@ const parsed = schema.safeParse({
   EXPO_PUBLIC_BASE_URL: process.env.EXPO_PUBLIC_BASE_URL,
   EXPO_PUBLIC_API_KEY: process.env.EXPO_PUBLIC_API_KEY,
   EXPO_PUBLIC_SENTRY_DSN: process.env.EXPO_PUBLIC_SENTRY_DSN,
+  EXPO_PUBLIC_CLARITY_PROJECT_ID: process.env.EXPO_PUBLIC_CLARITY_PROJECT_ID,
 });
 
 if (!parsed.success) {
@@ -43,4 +45,6 @@ export const env = {
   baseUrl: parsed.data.EXPO_PUBLIC_BASE_URL.replace(/\/+$/, ""),
   apiKey: parsed.data.EXPO_PUBLIC_API_KEY,
   sentryDsn: parsed.data.EXPO_PUBLIC_SENTRY_DSN || undefined,
+  // Vacío = Clarity apagado (desarrollo, web, o mientras no haya proyecto).
+  clarityProjectId: parsed.data.EXPO_PUBLIC_CLARITY_PROJECT_ID || undefined,
 } as const;

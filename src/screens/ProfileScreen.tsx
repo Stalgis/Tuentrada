@@ -1,5 +1,5 @@
 import React from "react";
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -13,6 +13,7 @@ import { useAuth } from "../store/auth";
 import { useTranslation } from "../hooks/useTranslation";
 import { useAppVersion } from "../hooks/useAppVersion";
 import { useAppUpdate } from "../hooks/useAppUpdate";
+import { useAnalyticsPreference } from "../hooks/useAnalyticsPreference";
 import { getPalette } from "../lib/theme";
 import { radius, spacing, typography } from "../lib/design";
 
@@ -33,6 +34,7 @@ const ProfileScreen = () => {
   const palette = getPalette(theme);
   const appVersion = useAppVersion();
   const update = useAppUpdate();
+  const analytics = useAnalyticsPreference();
 
   const openPanel = async () => {
     try {
@@ -146,6 +148,28 @@ const ProfileScreen = () => {
               </Pressable>
             ) : null}
           </SurfaceCard>
+
+          {analytics.available ? (
+            <SurfaceCard>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.base }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ ...typography.title, color: palette.text }}>
+                    Compartir datos de uso
+                  </Text>
+                  <Text style={{ ...typography.body, color: palette.subtext, marginTop: spacing.xs }}>
+                    Nos ayuda a mejorar la app. No incluye montos ni datos personales.
+                  </Text>
+                </View>
+                <Switch
+                  value={analytics.enabled ?? false}
+                  disabled={analytics.enabled === null}
+                  onValueChange={analytics.setEnabled}
+                  trackColor={{ true: palette.primary, false: palette.border }}
+                  accessibilityLabel="Compartir datos de uso"
+                />
+              </View>
+            </SurfaceCard>
+          ) : null}
 
           <SurfaceCard>
             <Text style={{ ...typography.title, color: palette.text }}>Ayuda</Text>
