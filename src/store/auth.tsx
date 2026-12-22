@@ -21,6 +21,8 @@ import {
 import { clearAllCaches } from "../lib/apiClient";
 import { logoutApi, setOnUnauthorized } from "../lib/reportApi";
 import { bumpGeneration, currentGeneration, isCurrentGeneration } from "../lib/session";
+import { clearIdentity, identify, trackEvent } from "../lib/clarity";
+import { ANALYTICS_EVENTS, loginFailureCategory } from "../lib/analytics";
 import type { User } from "../lib/types";
 
 export type AuthStatus = "checking" | "unauthenticated" | "authenticated";
@@ -198,6 +200,8 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
       setAccessToken(tokens.accessToken);
       setUser(nextUser);
       setStatus("authenticated");
+      identify(nextUser.id);
+      trackEvent(ANALYTICS_EVENTS.loginOk);
     },
     [],
   );
@@ -283,6 +287,9 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
         if (!biometricEnabled && biometricAvailable) {
           setShouldPromptBiometricEnrollment(true);
         }
+      } catch (error) {
+        trackEvent(ANALYTICS_EVENTS.loginFailed(loginFailureCategory(error)));
+        throw error;
       } finally {
         setLoading(false);
       }
@@ -297,7 +304,14 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
 
     setLoading(true);
     try {
-      await promptBiometric();
+      try {
+        await promptBiometric();
+      } catch (error) {
+        // El diálogo de Face ID / huella es del sistema y Clarity no lo graba:
+        // sin este evento, un fallo acá no se ve en la sesión.
+        trackEvent(ANALYTICS_EVENTS.biometricFailed);
+        throw error;
+      }
       const credentials = await readBiometricCredentials();
 
       if (!credentials) {
@@ -318,6 +332,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
         ) {
           await clearBiometricStorage();
         }
+        trackEvent(ANALYTICS_EVENTS.loginFailed(loginFailureCategory(error)));
         throw error;
       }
 
@@ -361,6 +376,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
       setAccessToken(undefined);
       pendingCredentialsRef.current = null;
       setShouldPromptBiometricEnrollment(false);
+      clearIdentity();
 
       // 2) política biométrica: solo el cierre manual borra las credenciales
       if (reason === "user") {

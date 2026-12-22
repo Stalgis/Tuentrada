@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { ActivityIndicator, Alert, View } from "react-native";
 import { Image } from "expo-image";
 import Constants from "expo-constants";
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, useNavigationContainerRef } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,6 +28,7 @@ import {
 import { useAuth } from "../store/auth";
 import { useAppState } from "../store/appState";
 import { useSessionScreenProtection } from "../hooks/useSessionScreenProtection";
+import { initClarity, trackScreen } from "../lib/clarity";
 
 // Sale del mismo bloque de app.json que configura el splash nativo, en vez de
 // estar copiado acá: si divergen, el traspaso del splash nativo a este vuelve
@@ -145,6 +146,22 @@ const RootNavigator = () => {
   } = useAuth();
   const { theme } = useAppState();
   const biometricPromptOpenRef = useRef(false);
+  const navigationRef = useNavigationContainerRef();
+  const routeNameRef = useRef<string | undefined>(undefined);
+
+  // Analítica de uso (Clarity): se inicializa cuando la navegación está lista
+  // y se reporta cada cambio de pantalla, sólo por nombre de ruta.
+  const handleNavigationReady = () => {
+    routeNameRef.current = navigationRef.getCurrentRoute()?.name;
+    initClarity().then(() => trackScreen(routeNameRef.current));
+  };
+
+  const handleNavigationStateChange = () => {
+    const currentRouteName = navigationRef.getCurrentRoute()?.name;
+    if (currentRouteName === routeNameRef.current) return;
+    routeNameRef.current = currentRouteName;
+    trackScreen(currentRouteName);
+  };
 
   // Protección visual activa durante toda la sesión autenticada.
   useSessionScreenProtection(status === "authenticated");
@@ -202,7 +219,12 @@ const RootNavigator = () => {
   );
 
   return (
-    <NavigationContainer theme={getNavigationTheme(theme)}>
+    <NavigationContainer
+      ref={navigationRef}
+      theme={getNavigationTheme(theme)}
+      onReady={handleNavigationReady}
+      onStateChange={handleNavigationStateChange}
+    >
       {status === "checking" ? (
         renderSplash()
       ) : status === "authenticated" ? (
